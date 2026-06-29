@@ -1,0 +1,11 @@
+{
+  "projectId": "cjpindia-f61b1",
+  "appId": "1:227844119415:web:f74ad5fd6ec20311e69f72",
+  "storageBucket": "cjpindia-f61b1.firebasestorage.app",
+  "apiKey": "AIzaSyA0ngDVX_EQxhM2aee6pk4gG8nKSYdMIAY",
+  "authDomain": "cjpindia-f61b1.firebaseapp.com",
+  "messagingSenderId": "227844119415",
+  "measurementId": "G-H4RYX1RTZJ",
+  "projectNumber": "227844119415",
+  "version": "2"
+}

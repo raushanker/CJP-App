@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "cjpindia-f61b1"
+  },
+  "targets": {
+    "cjpindia-f61b1": {
+      "hosting": {
+        "cjpindia_target": [
+          "cjpindia"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

@@ -17,6 +17,7 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.keystore
 
 # Metro
 .metro-health-check*
@@ -25,13 +26,26 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.apk
+*.aab
+*.xml
+*.log
+screen.png
+large_test.jpg
+large_image.jpg
+scratch/
+adb_logs*
+window_dump*
 
 # macOS
 .DS_Store
 *.pem
 
 # local env files
-.env*.local
+.env*
+google-services.json
+GoogleService-Info.plist
+credentials.json
 
 # typescript
 *.tsbuildinfo
