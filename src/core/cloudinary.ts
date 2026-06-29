@@ -4,7 +4,7 @@
  * Uploads an image from a local URI to Cloudinary using the unsigned upload
  * preset. Uses base64 encoding natively to avoid FormData bugs, and fetch on Web.
  */
-import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 // WARNING: Hardcoded for development. In production, securely provide these from backend.
@@ -35,12 +35,12 @@ export async function uploadImage(
           const correctUri = Platform.OS === 'android' && !uri.startsWith('file://') ? `file://${uri}` : uri;
           
           // Enforce 10MB maximum file size BEFORE uploading
-          const fileInfo = await FileSystem.getInfoAsync(correctUri);
-          if (fileInfo.exists && fileInfo.size > 10 * 1024 * 1024) {
+          const file = new File(correctUri);
+          if (file.exists && file.size > 10 * 1024 * 1024) {
             throw new Error('Image exceeds the maximum allowed size of 10MB.');
           }
 
-          const base64 = await FileSystem.readAsStringAsync(correctUri, { encoding: FileSystem.EncodingType.Base64 });
+          const base64 = await file.base64();
           const extension = uri.split('.').pop()?.toLowerCase() || 'jpg';
           let mime = 'image/jpeg';
           if (extension === 'png') mime = 'image/png';
