@@ -19,6 +19,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { makeStyles, useAppTheme } from '../../../core/theme';
+import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
+import { BANNER_AD_UNIT_ID } from '../../../core/admob';
 import { PostCard, AppHeader } from '../../../shared/components';
 import { Post } from '../../../shared/types';
 import { useAuthStore } from '../../../store/useAuthStore';
@@ -170,7 +172,17 @@ const HomeScreen: React.FC<{ route?: any }> = ({ route }) => {
     });
   };
 
-  const feedPosts = firestorePosts;
+  const feedPosts = React.useMemo(() => {
+    const mixed: any[] = [];
+    for (let i = 0; i < firestorePosts.length; i++) {
+      mixed.push(firestorePosts[i]);
+      // Insert a large banner ad after every 10 posts
+      if ((i + 1) % 10 === 0) {
+        mixed.push({ id: `ad-${firestorePosts[i].id}`, isAd: true });
+      }
+    }
+    return mixed;
+  }, [firestorePosts]);
 
   const renderFooter = () => {
     if (!isLoadingMore) return <View style={{ height: 40 }} />;
@@ -196,7 +208,20 @@ const HomeScreen: React.FC<{ route?: any }> = ({ route }) => {
           ref={flatListRef}
           data={feedPosts}
           keyExtractor={item => item.id}
-          renderItem={({ item }) => <PostCard post={item} onDelete={handleDeletePost} />}
+          renderItem={({ item }) => {
+            if (item.isAd) {
+              return (
+                <View style={{ marginHorizontal: 16, marginBottom: 12, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.borderRadius.md, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.border }}>
+                  <BannerAd 
+                    unitId={BANNER_AD_UNIT_ID}
+                    size={BannerAdSize.MEDIUM_RECTANGLE}
+                    requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+                  />
+                </View>
+              );
+            }
+            return <PostCard post={item as Post} onDelete={handleDeletePost} />;
+          }}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           onEndReached={() => fetchPosts(true)}
@@ -209,6 +234,8 @@ const HomeScreen: React.FC<{ route?: any }> = ({ route }) => {
           initialNumToRender={5}
           windowSize={10}
           removeClippedSubviews={true}
+          maxToRenderPerBatch={5}
+          updateCellsBatchingPeriod={50}
         />
       )}
 

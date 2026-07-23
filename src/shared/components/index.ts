@@ -34,3 +34,4 @@ export * from './NotFoundView';
 export { QRCodeWrapper } from './QRCodeWrapper';
 export { DatePickerWrapper } from './DatePickerWrapper';
 export { CustomDatePicker } from './CustomDatePicker';
+export { TimePicker } from './TimePicker';

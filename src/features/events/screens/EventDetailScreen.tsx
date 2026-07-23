@@ -301,8 +301,12 @@ const EventDetailScreen: React.FC = () => {
     if (!inputText.trim() || !user || !event) return;
     setIsSubmitting(true);
     try {
+      // Safe ID generation — crypto.randomUUID() may fail on some Android versions
+      const safeId = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
       const newComment = {
-        id: crypto.randomUUID(),
+        id: safeId,
         userId: user.id,
         userName: user.fullName || 'User',
         userPhoto: user.profilePhoto || '',
@@ -315,9 +319,9 @@ const EventDetailScreen: React.FC = () => {
       });
       setInputText('');
       showToast('Comment added', 'success');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding comment:', error);
-      showToast('Failed to add comment', 'error');
+      showToast(`Failed to add comment: ${error?.message || 'Unknown error'}`, 'error');
     } finally {
       setIsSubmitting(false);
     }

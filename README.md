@@ -7,8 +7,10 @@ Official mobile application for the Cockroach Janta Party. Built for scale, secu
 - **Language:** TypeScript
 - **State Management:** Zustand
 - **Backend & Database:** Firebase (Authentication, Firestore, Cloud Functions)
+- **Monetization:** Google AdMob (Interstitial & Inline Banner Ads)
 - **Media Storage:** Cloudinary (via secure Base64 direct upload)
 - **Navigation:** React Navigation (Native Stack & Bottom Tabs)
+- **Website/SEO:** HTML5, CSS3, JSON-LD Schema (Hosted on Firebase Hosting)
 
 ---
 
@@ -40,6 +42,21 @@ The application utilizes a custom-built secure image upload service via Cloudina
 - **Method:** Expo FileSystem Base64 encoding.
 - **Why?** Bypasses native Android 13+ FormData bugs to ensure 100% upload reliability on production devices.
 - **Limits:** 10MB hard limit per image, compressed via `expo-image-picker` (`quality: 0.6`).
+
+---
+
+## 💰 Monetization (AdMob)
+Google AdMob is integrated for revenue generation without harming the user experience:
+- **Interstitial Ads:** Triggered automatically after successful creation of Posts, Events, or Campaigns.
+- **Inline Banner Ads:** Integrated smoothly into the Home Feed, appearing every 10 posts to avoid user irritation.
+
+---
+
+## 🌐 SEO & Website
+The project includes a promotional landing page (`website/`) optimized for SEO to drive app downloads:
+- **Design:** Modern UI with Glassmorphism, dark premium themes, and responsive design.
+- **SEO Features:** JSON-LD `SoftwareApplication` Schema, Open Graph (OG) tags, and Twitter Cards for rich social sharing.
+- **Hosting:** Deployed via Firebase Hosting at `cjpindia.web.app`.
 
 ---
 

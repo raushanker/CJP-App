@@ -21,6 +21,8 @@ import { uploadImage } from '../../../core/cloudinary';
 import { db } from '../../../core/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads';
+import { preloadInterstitialAd, resetInterstitialAd } from '../../../core/admob';
 
 type PostType = 'text' | 'image' | 'video' | 'poll';
 
@@ -48,6 +50,23 @@ const CreateScreen: React.FC = () => {
   const [showHelp, setShowHelp] = useState(false);
   const [forceClose, setForceClose] = useState(false);
   const [showSwitchMenu, setShowSwitchMenu] = useState(false);
+
+  const [interstitialAd, setInterstitialAd] = useState<InterstitialAd | null>(null);
+  const [adLoaded, setAdLoaded] = useState(false);
+
+  useEffect(() => {
+    // Preload ad on mount
+    const ad = preloadInterstitialAd();
+    setInterstitialAd(ad);
+
+    const unsubscribeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      setAdLoaded(true);
+    });
+
+    return () => {
+      unsubscribeLoaded();
+    };
+  }, []);
 
   useEffect(() => {
     // Load draft if available
@@ -364,13 +383,28 @@ const CreateScreen: React.FC = () => {
       await AsyncStorage.removeItem('draft_post');
       showToast('Post created successfully! 🎉', 'success');
       
-      navigation.reset({
-        index: 1,
-        routes: [
-          { name: 'Main', params: { screen: 'Home', params: { refreshFeed: Date.now() } } },
-          { name: 'PostDetail', params: { postId: newPostRef.id } }
-        ],
-      });
+      const navigateToPost = () => {
+        navigation.reset({
+          index: 1,
+          routes: [
+            { name: 'Main', params: { screen: 'Home', params: { refreshFeed: Date.now() } } },
+            { name: 'PostDetail', params: { postId: newPostRef.id } }
+          ],
+        });
+      };
+
+      if (adLoaded && interstitialAd) {
+        interstitialAd.addAdEventListener(AdEventType.CLOSED, () => {
+          resetInterstitialAd();
+          navigateToPost();
+        });
+        interstitialAd.addAdEventListener(AdEventType.ERROR, () => {
+          navigateToPost();
+        });
+        interstitialAd.show();
+      } else {
+        navigateToPost();
+      }
     } catch (error: any) {
       setIsPosting(false);
       console.error('Post creation failed:', error);

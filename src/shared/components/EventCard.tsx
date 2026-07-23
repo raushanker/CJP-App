@@ -1,8 +1,26 @@
 import React, { useState, memo } from 'react';
-import { View, Text, StyleSheet, Pressable, Share, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Share, Image, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { makeStyles, useAppTheme } from '../../core/theme';
 import { Event } from '../types';
+
+/** Lazy-loading banner image with spinner placeholder */
+const LazyBannerImage: React.FC<{ uri: string; fallbackUri: string }> = ({ uri, fallbackUri }) => {
+  const theme = useAppTheme();
+  const [loaded, setLoaded] = useState(false);
+  const isValid = uri && uri.startsWith('https://');
+  return (
+    <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary + '15' }}>
+      {!loaded && <ActivityIndicator size="small" color={theme.colors.primary} style={{ position: 'absolute', zIndex: 1 }} />}
+      <Image
+        source={{ uri: isValid ? uri : fallbackUri }}
+        style={{ width: '100%', height: '100%', resizeMode: 'cover', opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </View>
+  );
+};
 import { useNavigation } from '@react-navigation/native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useTranslation } from '../../core/i18n';
@@ -130,13 +148,13 @@ export const EventCard = memo(({ event, horizontal = false, onDelete }: EventCar
         pressed && styles.cardPressed,
       ]}
       onPress={handlePress}
+      collapsable={false}
     >
-      <View style={[styles.banner, !(event.coverImage && event.coverImage.startsWith('https://')) && !(event.images && event.images[0] && event.images[0].startsWith('https://')) && { backgroundColor: theme.colors.primary + '15', alignItems: 'center', justifyContent: 'center' }]}>
-        {(event.coverImage && event.coverImage.startsWith('https://')) || (event.images && event.images[0] && event.images[0].startsWith('https://')) ? (
-          <Image source={{ uri: getOptimizedCloudinaryUrl(event.coverImage || event.images?.[0] || '', 600) }} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
-        ) : (
-          <Image source={{ uri: 'https://res.cloudinary.com/dpz3apqug/image/upload/v1782453133/cjp_defaults/default_event_banner.jpg' }} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
-        )}
+      <View style={styles.banner}>
+        <LazyBannerImage
+          uri={getOptimizedCloudinaryUrl(event.coverImage || event.images?.[0] || '', 600) || ''}
+          fallbackUri="https://res.cloudinary.com/dpz3apqug/image/upload/v1782453133/cjp_defaults/default_event_banner.jpg"
+        />
         <View style={styles.dateBadge}>
           <Text style={styles.dateDay}>{day}</Text>
           <Text style={styles.dateMonth}>{month}</Text>
@@ -278,6 +296,7 @@ const useStyles = makeStyles((theme) => StyleSheet.create({
     fontWeight: 'bold',
     color: theme.colors.text,
     marginBottom: theme.spacing.sm,
+    lineHeight: 21,
   },
   metaRow: {
     flexDirection: 'row',

@@ -20,6 +20,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads';
+import { preloadInterstitialAd, resetInterstitialAd } from '../../../core/admob';
 
 import { makeStyles, useAppTheme } from '../../../core/theme';
 import { Header, Input, Button, CustomDatePicker, SwitchTypeModal } from '../../../shared/components';
@@ -73,6 +75,23 @@ const CreateCampaignScreen: React.FC = () => {
   const [showSwitchMenu, setShowSwitchMenu] = useState(false);
   const [showAdditionalDetails, setShowAdditionalDetails] = useState(false);
   const [forceClose, setForceClose] = useState(false);
+
+  const [interstitialAd, setInterstitialAd] = useState<InterstitialAd | null>(null);
+  const [adLoaded, setAdLoaded] = useState(false);
+
+  React.useEffect(() => {
+    // Preload ad on mount
+    const ad = preloadInterstitialAd();
+    setInterstitialAd(ad);
+
+    const unsubscribeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      setAdLoaded(true);
+    });
+
+    return () => {
+      unsubscribeLoaded();
+    };
+  }, []);
 
   // Stores original values when editing — used to detect unsaved changes
   const originalValuesRef = React.useRef<Record<string, any> | null>(null);
@@ -297,10 +316,19 @@ const CreateCampaignScreen: React.FC = () => {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
       selectionLimit: 3 - images.length,
-      quality: 0.6,
+      quality: 0.75,
     });
     if (!result.canceled && result.assets) {
-      const newImages = result.assets.map(a => ({ uri: a.uri }));
+      const oversized = result.assets.filter(a => a.fileSize && a.fileSize > 10 * 1024 * 1024);
+      if (oversized.length > 0) {
+        Alert.alert(
+          'Image Too Large',
+          'Please upload images smaller than 10 MB. Large images have been skipped.',
+          [{ text: 'OK' }]
+        );
+      }
+      const validAssets = result.assets.filter(a => !a.fileSize || a.fileSize <= 10 * 1024 * 1024);
+      const newImages = validAssets.map(a => ({ uri: a.uri }));
       setImages(prev => [...prev, ...newImages].slice(0, 3));
     }
   };
@@ -395,13 +423,28 @@ const CreateCampaignScreen: React.FC = () => {
         await AsyncStorage.removeItem('draft_campaign');
         showToast(t('Campaign created successfully! 🎉'), 'success');
         
-        navigation.reset({
-          index: 1,
-          routes: [
-            { name: 'Main', params: { screen: 'Campaigns', params: { refreshFeed: Date.now() } } },
-            { name: 'CampaignDetail', params: { campaignId: newCampRef.id } }
-          ],
-        });
+        const navigateToCampaign = () => {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'Main', params: { screen: 'Campaigns', params: { refreshFeed: Date.now() } } },
+              { name: 'CampaignDetail', params: { campaignId: newCampRef.id } }
+            ],
+          });
+        };
+
+        if (adLoaded && interstitialAd) {
+          interstitialAd.addAdEventListener(AdEventType.CLOSED, () => {
+            resetInterstitialAd();
+            navigateToCampaign();
+          });
+          interstitialAd.addAdEventListener(AdEventType.ERROR, () => {
+            navigateToCampaign();
+          });
+          interstitialAd.show();
+        } else {
+          navigateToCampaign();
+        }
       }
     } catch (error: any) {
       Alert.alert(t('Error'), error.message || t('Could not save campaign.'));

@@ -20,9 +20,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AdEventType, InterstitialAd } from 'react-native-google-mobile-ads';
+import { preloadInterstitialAd, resetInterstitialAd } from '../../../core/admob';
 
 import { makeStyles, useAppTheme } from '../../../core/theme';
-import { Header, Input, Button, CustomDatePicker, SwitchTypeModal } from '../../../shared/components';
+import { Header, Input, Button, CustomDatePicker, TimePicker, SwitchTypeModal } from '../../../shared/components';
 import { SearchableSelectModal } from '../../../shared/components/SearchableSelectModal';
 import { db } from '../../../core/firebase';
 import { uploadImage } from '../../../core/cloudinary';
@@ -68,6 +70,23 @@ const CreateEventScreen: React.FC = () => {
   const [showSwitchMenu, setShowSwitchMenu] = useState(false);
   const [showAdditionalDetails, setShowAdditionalDetails] = useState(false);
   const [forceClose, setForceClose] = useState(false);
+
+  const [interstitialAd, setInterstitialAd] = useState<InterstitialAd | null>(null);
+  const [adLoaded, setAdLoaded] = useState(false);
+
+  React.useEffect(() => {
+    // Preload ad on mount
+    const ad = preloadInterstitialAd();
+    setInterstitialAd(ad);
+
+    const unsubscribeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+      setAdLoaded(true);
+    });
+
+    return () => {
+      unsubscribeLoaded();
+    };
+  }, []);
 
   // Stores original values when editing — used to detect unsaved changes
   const originalValuesRef = React.useRef<Record<string, any> | null>(null);
@@ -304,10 +323,19 @@ const CreateEventScreen: React.FC = () => {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
       selectionLimit: 3 - images.length,
-      quality: 0.6,
+      quality: 0.75,
     });
     if (!result.canceled && result.assets) {
-      const newImages = result.assets.map(a => ({ uri: a.uri }));
+      const oversized = result.assets.filter(a => a.fileSize && a.fileSize > 10 * 1024 * 1024);
+      if (oversized.length > 0) {
+        Alert.alert(
+          t('Image Too Large'),
+          t('Please upload images smaller than 10 MB. Large images have been skipped.'),
+          [{ text: t('OK') }]
+        );
+      }
+      const validAssets = result.assets.filter(a => !a.fileSize || a.fileSize <= 10 * 1024 * 1024);
+      const newImages = validAssets.map(a => ({ uri: a.uri }));
       setImages(prev => [...prev, ...newImages].slice(0, 3));
     }
   };
@@ -402,13 +430,28 @@ const CreateEventScreen: React.FC = () => {
         await AsyncStorage.removeItem('draft_event');
         showToast(t('Event created successfully! 🎉'), 'success');
         
-        navigation.reset({
-          index: 1,
-          routes: [
-            { name: 'Main', params: { screen: 'Events', params: { refreshFeed: Date.now() } } },
-            { name: 'EventDetail', params: { eventId: newEventRef.id } }
-          ],
-        });
+        const navigateToEvent = () => {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'Main', params: { screen: 'Events', params: { refreshFeed: Date.now() } } },
+              { name: 'EventDetail', params: { eventId: newEventRef.id } }
+            ],
+          });
+        };
+
+        if (adLoaded && interstitialAd) {
+          interstitialAd.addAdEventListener(AdEventType.CLOSED, () => {
+            resetInterstitialAd();
+            navigateToEvent();
+          });
+          interstitialAd.addAdEventListener(AdEventType.ERROR, () => {
+            navigateToEvent();
+          });
+          interstitialAd.show();
+        } else {
+          navigateToEvent();
+        }
       }
     } catch (error: any) {
       Alert.alert(t('Error'), error.message || t('Could not save event.'));
@@ -484,13 +527,10 @@ const CreateEventScreen: React.FC = () => {
               />
             </View>
             <View style={styles.flexHalf}>
-              <Input
+              <TimePicker
                 label={t("Start Time *")}
                 value={time}
                 onChangeText={setTime}
-                placeholder={t("HH:MM AM/PM")}
-                icon="time-outline"
-                maxLength={20}
               />
             </View>
           </View>
@@ -557,13 +597,10 @@ const CreateEventScreen: React.FC = () => {
 
           {showAdditionalDetails && (
             <View style={styles.additionalDetailsContainer}>
-              <Input
+              <TimePicker
                 label={t("End Time")}
                 value={endTime}
                 onChangeText={setEndTime}
-                placeholder={t("HH:MM AM/PM")}
-                icon="time-outline"
-                maxLength={20}
               />
 
               {eventType !== 'Online' && (

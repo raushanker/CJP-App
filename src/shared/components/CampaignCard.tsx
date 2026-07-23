@@ -1,9 +1,27 @@
 import React, { useState, memo } from 'react';
-import { View, Text, StyleSheet, Pressable, Share, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Share, Image, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { makeStyles, useAppTheme } from '../../core/theme';
 import { ProgressBar } from './ProgressBar';
 import { Campaign } from '../types';
+
+/** Lazy-loading banner image with spinner placeholder */
+const LazyBannerImage: React.FC<{ uri: string; fallbackUri: string }> = ({ uri, fallbackUri }) => {
+  const theme = useAppTheme();
+  const [loaded, setLoaded] = useState(false);
+  const isValid = uri && uri.startsWith('https://');
+  return (
+    <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary + '15' }}>
+      {!loaded && <ActivityIndicator size="small" color={theme.colors.primary} style={{ position: 'absolute', zIndex: 1 }} />}
+      <Image
+        source={{ uri: isValid ? uri : fallbackUri }}
+        style={{ width: '100%', height: '100%', resizeMode: 'cover', opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </View>
+  );
+};
 import { useNavigation } from '@react-navigation/native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useTranslation } from '../../core/i18n';
@@ -129,13 +147,13 @@ export const CampaignCard = memo(({ campaign, horizontal = false, onDelete }: Ca
         pressed && styles.cardPressed,
       ]}
       onPress={handlePress}
+      collapsable={false}
     >
-      <View style={[styles.banner, { backgroundColor: theme.colors.primary + '15' }]}>
-        {(campaign.coverImage && campaign.coverImage.startsWith('https://')) || (campaign.images && campaign.images[0] && campaign.images[0].startsWith('https://')) ? (
-          <Image source={{ uri: getOptimizedCloudinaryUrl(campaign.coverImage || campaign.images?.[0] || '', 600) }} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
-        ) : (
-          <Image source={{ uri: 'https://res.cloudinary.com/dpz3apqug/image/upload/v1782453132/cjp_defaults/default_campaign_banner.jpg' }} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
-        )}
+      <View style={styles.banner}>
+        <LazyBannerImage
+          uri={getOptimizedCloudinaryUrl(campaign.coverImage || campaign.images?.[0] || '', 600) || ''}
+          fallbackUri="https://res.cloudinary.com/dpz3apqug/image/upload/v1782453132/cjp_defaults/default_campaign_banner.jpg"
+        />
       </View>
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>{campaign.title}</Text>
@@ -245,6 +263,7 @@ const useStyles = makeStyles((theme) => StyleSheet.create({
     fontWeight: 'bold',
     color: theme.colors.text,
     marginBottom: theme.spacing.xs,
+    lineHeight: 22,
   },
   description: {
     fontSize: 14,

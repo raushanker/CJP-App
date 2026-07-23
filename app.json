@@ -57,7 +57,14 @@
       ],
       "@react-native-firebase/crashlytics",
       "@react-native-firebase/perf",
-      "expo-notifications"
+      "expo-notifications",
+      "./plugins/withGwpAsan.js",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3223529063688568~3890602522"
+        }
+      ]
     ],
     "extra": {
       "eas": {

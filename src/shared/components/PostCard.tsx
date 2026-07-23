@@ -265,7 +265,7 @@ export const PostCard = memo(({
   const validImages = post.images?.filter(isValidImage) || [];
 
   return (
-    <View style={[styles.card, style]}>
+    <View style={[styles.card, style]} collapsable={false}>
       {/* Header */}
       <View style={styles.header}>
         <Avatar 
