@@ -348,19 +348,27 @@ const CreateScreen: React.FC = () => {
         }
       }
 
+      const extractedTextVideoId = extractVideoId(content);
+      const finalPostType = (postType === 'text' && extractedTextVideoId) ? 'video' : postType;
+      const finalVideoLink = (postType === 'video' && videoUrl) 
+        ? videoUrl 
+        : (postType === 'text' && extractedTextVideoId) 
+          ? `https://www.youtube.com/watch?v=${extractedTextVideoId}` 
+          : undefined;
+
       // 2. Save post metadata to Firestore
       const newPostRef = await addDoc(collection(db, 'posts'), {
         authorId: user?.id ?? '',
         authorName: user?.fullName ?? 'Anonymous',
         authorPhoto: user?.profilePhoto ?? '',
         content: content.trim(),
-        type: postType,
+        type: finalPostType,
         images: uploadedImageUrls,
         createdAt: serverTimestamp(),
         likes: [],
         comments: [],
-        ...(postType === 'video' && videoUrl ? { videoLink: videoUrl } : {}),
-        ...(postType === 'poll' && pollQuestion
+        ...(finalVideoLink ? { videoLink: finalVideoLink } : {}),
+        ...(finalPostType === 'poll' && pollQuestion
           ? {
               poll: {
                 question: pollQuestion,

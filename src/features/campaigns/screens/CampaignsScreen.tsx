@@ -322,11 +322,7 @@ export const CampaignsScreen: React.FC<{ route?: any }> = ({ route }) => {
     }
   };
 
-  const filteredCampaigns = campaigns.filter((c) => {
-    if (activeTab === 'Active') return c.isActive;
-    if (activeTab === 'Completed') return !c.isActive;
-    return true;
-  });
+
 
   const handleCampaignPress = useCallback(
     (campaignId: string) => {
@@ -353,13 +349,6 @@ export const CampaignsScreen: React.FC<{ route?: any }> = ({ route }) => {
       <AppHeader title={t('Campaigns')} />
       <View style={styles.container}>
 
-        {/* Tab Selector */}
-        <TabSelector
-          tabs={TABS}
-          activeTab={activeTab}
-          onTabChange={(tab) => setActiveTab(tab as TabKey)}
-          style={{ marginTop: theme.spacing.md, marginBottom: theme.spacing.lg }}
-        />
 
         {/* Content */}
         {loading ? (
@@ -367,7 +356,7 @@ export const CampaignsScreen: React.FC<{ route?: any }> = ({ route }) => {
         ) : (
           <FlatList
             ref={flatListRef}
-            data={filteredCampaigns}
+            data={campaigns}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             contentContainerStyle={styles.listContent}

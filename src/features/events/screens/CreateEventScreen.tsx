@@ -518,30 +518,25 @@ const CreateEventScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.row}>
-            <View style={styles.flexHalf}>
-              <CustomDatePicker
-                label={t("Date *")}
-                value={date}
-                onChangeText={setDate}
-              />
-            </View>
-            <View style={styles.flexHalf}>
-              <TimePicker
-                label={t("Start Time *")}
-                value={time}
-                onChangeText={setTime}
-              />
-            </View>
-          </View>
+          <CustomDatePicker
+            label={t("Date *")}
+            value={date}
+            onChangeText={setDate}
+          />
+
+          <TimePicker
+            label={t("Start Time *")}
+            value={time}
+            onChangeText={setTime}
+          />
 
           <Input
             label={t("Venue / Link *")}
             value={venue}
             onChangeText={setVenue}
             placeholder={eventType === 'Online' ? t("Meeting Link (Zoom, Meet)") : t("Location address")}
-            icon="location-outline"
             multiline
+            style={{ minHeight: 80 }}
             autoCapitalize="sentences"
             maxLength={300}
           />
